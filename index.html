@@ -1,483 +1,239 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Ruleta - Mejora</title>
+<meta charset="UTF-8" />
+<title>Ruleta Casino</title>
 <style>
-  :root{
-    --bg: #f39c12; /* naranja */
-    --wheel-border: #ffd700; /* amarillo */
-    --good: #107a21;
-    --bad: #d92b1e;
-    --white: #fff;
-  }
+    body {
+        margin: 0;
+        background: orange;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        font-family: Arial, sans-serif;
+        color: white;
+        overflow: hidden;
+    }
 
-  html,body{height:100%;margin:0;}
-  body{
-    background:var(--bg);
-    font-family: Inter, Arial, sans-serif;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    padding:20px;
-    box-sizing:border-box;
-  }
+    #coins {
+        font-size: 40px;
+        font-weight: bold;
+        text-shadow: 3px 3px 5px black;
+        margin-bottom: 20px;
+    }
 
-  .wrap{
-    width:100%;
-    max-width:520px;
-    text-align:center;
-  }
+    canvas {
+        border: 10px solid #FFD700;
+        border-radius: 50%;
+        background: #222;
+    }
 
-  #coins{
-    color:var(--white);
-    font-size:28px;
-    font-weight:800;
-    text-shadow:0 3px 6px rgba(0,0,0,0.35);
-    margin-bottom:12px;
-  }
+    #controls {
+        margin-top: 20px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
 
-  .wheel-area{
-    position:relative;
-    margin: 0 auto;
-    width:360px;
-    max-width:86vw;
-    height:360px;
-    max-height:86vw;
-  }
+    /* Botón Girar */
+    #spinBtn {
+        width: 130px;
+        height: 130px;
+        border-radius: 50%;
+        background: red;
+        border: 5px solid white;
+        color: white;
+        font-size: 25px;
+        font-weight: bold;
+        cursor: pointer;
+        box-shadow: 0 0 20px black;
+    }
 
-  canvas#wheel{
-    width:100%;
-    height:100%;
-    border-radius:50%;
-    border:12px solid var(--wheel-border);
-    background:#111;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.5), inset 0 -10px 40px rgba(0,0,0,0.35);
-    display:block;
-  }
+    #spinBtn:active {
+        transform: scale(0.95);
+    }
 
-  /* Flecha derecha atada al borde (Opción A) */
-  .side-pointer{
-    position:absolute;
-    right: -30px;
-    top: 50%;
-    transform: translateY(-50%);
-    width:0;
-    height:0;
-    border-top: 28px solid transparent;
-    border-bottom: 28px solid transparent;
-    border-left: 42px solid rgba(255,215,0,1);
-    filter: drop-shadow(0 0 10px rgba(255,255,255,0.8));
-  }
+    /* Botón +5 */
+    #addBtn {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: #00dd00;
+        border: 4px solid white;
+        color: white;
+        font-size: 22px;
+        font-weight: bold;
+        cursor: pointer;
+        box-shadow: 0 0 15px black;
+    }
 
-  /* Controls */
-  .controls{
-    margin-top:20px;
-    display:flex;
-    gap:18px;
-    align-items:center;
-    justify-content:center;
-  }
+    #addBtn:active {
+        transform: scale(0.9);
+    }
 
-  #spinBtn{
-    width:120px;
-    height:120px;
-    border-radius:50%;
-    background:#e60000;
-    color:white;
-    border:4px solid white;
-    font-size:20px;
-    font-weight:700;
-    box-shadow:0 8px 26px rgba(0,0,0,0.35);
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    cursor:pointer;
-    touch-action: manipulation;
-  }
-  #spinBtn:active{ transform: scale(0.96); }
-
-  #addBtn{
-    width:58px;
-    height:58px;
-    border-radius:50%;
-    background:#00c853;
-    color:white;
-    border:3px solid white;
-    font-weight:800;
-    font-size:18px;
-    box-shadow:0 6px 18px rgba(0,0,0,0.35);
-    cursor:pointer;
-    touch-action: manipulation;
-  }
-  #addBtn:active{ transform: scale(0.94); }
-
-  /* particle common */
-  .particle {
-    position: absolute;
-    width:10px;
-    height:10px;
-    pointer-events:none;
-    border-radius:50%;
-    mix-blend-mode: screen;
-  }
-
-  /* responsive tweaks */
-  @media (max-width:420px){
-    #coins{ font-size:22px; }
-    .wheel-area{ width:300px;height:300px; }
-    #spinBtn{ width:95px;height:95px;font-size:16px; }
-  }
+    /* Flecha a la derecha */
+    .arrow {
+        width: 0;
+        height: 0;
+        border-top: 25px solid transparent;
+        border-bottom: 25px solid transparent;
+        border-left: 35px solid yellow;
+        position: absolute;
+        right: calc(50% - 235px);
+        top: 50%;
+        transform: translateY(-50%);
+        filter: drop-shadow(0 0 10px yellow);
+    }
 </style>
 </head>
 <body>
-  <div class="wrap" role="application" aria-label="Ruleta mejorada">
-    <div id="coins" aria-live="polite">Monedas: 100</div>
 
-    <div class="wheel-area">
-      <canvas id="wheel" width="500" height="500" aria-label="ruleta"></canvas>
-      <div class="side-pointer" aria-hidden="true"></div>
-    </div>
+<div id="coins">Monedas: 100</div>
+<div class="arrow"></div>
+<canvas id="wheel" width="500" height="500"></canvas>
 
-    <div class="controls" style="margin-top:14px;">
-      <button id="spinBtn" aria-pressed="false">Girar</button>
-      <button id="addBtn">+5</button>
-    </div>
-  </div>
+<div id="controls">
+    <button id="spinBtn">Girar</button>
+    <button id="addBtn">+5</button>
+</div>
 
 <script>
-/* ======================================
-   Ruleta mejorada - con ticks + whoosh
-   ====================================== */
-
-/* ---------- Config básica ---------- */
-const canvas = document.getElementById('wheel');
-const ctx = canvas.getContext('2d');
-const spinBtn = document.getElementById('spinBtn');
-const addBtn = document.getElementById('addBtn');
-const coinsEl = document.getElementById('coins');
+let canvas = document.getElementById("wheel");
+let ctx = canvas.getContext("2d");
 
 let coins = 100;
-coinsEl.textContent = "Monedas: " + coins;
+document.getElementById("coins").textContent = "Monedas: " + coins;
 
-/* sectores con ángulos (rad) según % */
-const sectors = [
-  { label: 'x4', color: '#107a21', angle: Math.PI * 0.2, mult: 4 },   // 10% = 36°
-  { label: 'x3', color: '#107a21', angle: Math.PI * 0.3, mult: 3 },   // 15% = 54°
-  { label: 'x2', color: '#107a21', angle: Math.PI * 0.4, mult: 2 },   // 20% = 72°
-  { label: 'x0.4', color: '#d92b1e', angle: Math.PI * 1.1, mult: 0.4 } // 55% = 198°
-];
-
-const cx = canvas.width/2;
-const cy = canvas.height/2;
-const radius = 220;
-
-let currentAngle = 0; // en rad
+let currentAngle = 0;
 let spinning = false;
 
-/* ---------- Audio (WebAudio) ---------- */
-const AudioContext = window.AudioContext || window.webkitAudioContext;
-const audioCtx = new AudioContext();
+const sectors = [
+    { text: "x4",   color: "green", angle: Math.PI * 0.2 },  // 10%
+    { text: "x3",   color: "green", angle: Math.PI * 0.3 },  // 15%
+    { text: "x2",   color: "green", angle: Math.PI * 0.4 },  // 20%
+    { text: "x0.4", color: "red",   angle: Math.PI * 1.1 }   // 55%
+];
 
-/* whoosh: noise buffer filtrada + ganancia */
-let whoosh = null;
-function createWhooshSource(){
-  // crear buffer de ruido blanco
-  const bufferSize = audioCtx.sampleRate * 1.0;
-  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for(let i=0;i<bufferSize;i++) data[i] = (Math.random()*2 -1) * 0.5;
-
-  const src = audioCtx.createBufferSource();
-  src.buffer = buffer;
-  src.loop = true;
-
-  const lp = audioCtx.createBiquadFilter();
-  lp.type = 'lowpass';
-  lp.frequency.value = 1200;
-
-  const gain = audioCtx.createGain();
-  gain.gain.value = 0.0;
-
-  src.connect(lp);
-  lp.connect(gain);
-  gain.connect(audioCtx.destination);
-
-  return { src, lp, gain };
-}
-
-/* ticks: click usando oscillator (breve) */
-function playTick(volume=0.08, freq=1200){
-  const o = audioCtx.createOscillator();
-  const g = audioCtx.createGain();
-  o.type = 'square';
-  o.frequency.value = freq;
-  g.gain.value = volume;
-  o.connect(g);
-  g.connect(audioCtx.destination);
-  o.start();
-  // breve decay
-  g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.1);
-  o.stop(audioCtx.currentTime + 0.11);
-}
-
-/* win/lose sounds */
-function playWin(){
-  const o = audioCtx.createOscillator();
-  const g = audioCtx.createGain();
-  o.type = 'sine';
-  o.frequency.value = 700;
-  g.gain.value = 0.0001;
-  o.connect(g); g.connect(audioCtx.destination);
-  o.start();
-  g.gain.exponentialRampToValueAtTime(0.12, audioCtx.currentTime + 0.02);
-  o.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.25);
-  g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.6);
-  o.stop(audioCtx.currentTime + 0.65);
-}
-function playLose(){
-  const o = audioCtx.createOscillator();
-  const g = audioCtx.createGain();
-  o.type = 'sawtooth';
-  o.frequency.value = 200;
-  g.gain.value = 0.08;
-  o.connect(g); g.connect(audioCtx.destination);
-  o.start();
-  o.frequency.exponentialRampToValueAtTime(80, audioCtx.currentTime + 0.4);
-  g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.5);
-  o.stop(audioCtx.currentTime + 0.55);
-}
-
-/* ---------- Dibujo de la ruleta ---------- */
-function drawWheel(angleOffset=0){
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(angleOffset); // rotar rueda según currentAngle cuando sea necesario
-
-  // dibujar sectores usando ángulos exactos
-  let start = 0;
-  ctx.lineWidth = 0;
-  for(const s of sectors){
-    ctx.beginPath();
-    ctx.moveTo(0,0);
-    ctx.fillStyle = s.color;
-    ctx.arc(0,0, radius, start, start + s.angle);
-    ctx.closePath();
-    ctx.fill();
-
-    // texto centrado en cada sector
+function drawWheel() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.save();
-    ctx.rotate(start + s.angle/2);
-    ctx.fillStyle = '#fff';
-    ctx.font = '26px Arial';
-    ctx.textAlign = 'right';
-    ctx.fillText(s.label, radius - 30, 8);
-    ctx.restore();
+    ctx.translate(250, 250);
+    ctx.rotate(currentAngle);
 
-    start += s.angle;
-  }
+    let start = 0;
+    sectors.forEach(s => {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.fillStyle = s.color;
+        ctx.arc(0, 0, 220, start, start + s.angle);
+        ctx.fill();
 
-  ctx.restore();
-}
+        ctx.save();
+        ctx.rotate(start + s.angle / 2);
+        ctx.fillStyle = "white";
+        ctx.font = "30px Arial";
+        ctx.fillText(s.text, 110, 10);
+        ctx.restore();
 
-/* ---------- Lógica de resultado ---------- */
-/* Dado currentAngle (rotación aplicada a la rueda), el sector en la flecha a la derecha es:
-   pointerAngle = (2π - (currentAngle mod 2π)) mod 2π
-*/
-function pointerAngleFromCurrent(){
-  let a = ((currentAngle % (Math.PI*2)) + (Math.PI*2)) % (Math.PI*2);
-  let pointer = (Math.PI*2 - a) % (Math.PI*2);
-  // evitar borde exacto
-  pointer = (pointer + 0.00001) % (Math.PI*2);
-  return pointer;
-}
-
-function getSectorByPointer(pointerAngle){
-  let acc = 0;
-  for(const s of sectors){
-    acc += s.angle;
-    if(pointerAngle <= acc) return s;
-  }
-  return sectors[sectors.length-1];
-}
-
-/* ---------- Partículas ---------- */
-function spawnParticlesAt(x,y, color='#fff'){
-  for(let i=0;i<24;i++){
-    const p = document.createElement('div');
-    p.className = 'particle';
-    p.style.background = color;
-    const size = 6 + Math.random()*8;
-    p.style.width = size + 'px';
-    p.style.height = size + 'px';
-    p.style.left = (x - size/2) + 'px';
-    p.style.top = (y - size/2) + 'px';
-    document.body.appendChild(p);
-
-    const angle = Math.random()*Math.PI*2;
-    const dist = 50 + Math.random()*120;
-    const vx = Math.cos(angle)*dist;
-    const vy = Math.sin(angle)*dist;
-    p.style.transform = 'translate(0px,0px)';
-    p.style.opacity = '1';
-
-    // animar
-    p.animate([
-      { transform: 'translate(0px,0px)', opacity:1 },
-      { transform: `translate(${vx}px, ${vy}px) scale(0.2)`, opacity:0 }
-    ], {
-      duration: 700 + Math.random()*300,
-      easing: 'cubic-bezier(.2,.8,.2,1)'
+        start += s.angle;
     });
 
-    setTimeout(()=> p.remove(), 1100);
-  }
+    ctx.restore();
 }
 
-/* ---------- Tick detection (mientras gira) ---------- */
-let prevSectorIndex = null;
+/* Detectar sector ganador */
+function getResult() {
+    let angle = (currentAngle % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+    let pointerAngle = (Math.PI * 2) - angle;
 
-/* Determina índice de sector según pointerAngle */
-function getSectorIndexByPointer(pointerAngle){
-  let acc = 0;
-  for(let i=0;i<sectors.length;i++){
-    acc += sectors[i].angle;
-    if(pointerAngle <= acc) return i;
-  }
-  return sectors.length -1;
+    let accum = 0;
+    for (let s of sectors) {
+        accum += s.angle;
+        if (pointerAngle <= accum) return s;
+    }
+    return sectors[sectors.length - 1];
 }
 
-/* ---------- Spin (animación realista + sincronización de ticks) ---------- */
-let whooshObj = null;
+/* Partículas al ganar */
+function spawnParticles() {
+    for (let i = 0; i < 25; i++) {
+        const p = document.createElement("div");
+        p.style.position = "absolute";
+        p.style.width = "10px";
+        p.style.height = "10px";
+        p.style.borderRadius = "50%";
+        p.style.background = "white";
+        p.style.left = "50%";
+        p.style.top = "50%";
+        p.style.pointerEvents = "none";
+        p.style.opacity = "1";
+        document.body.appendChild(p);
 
-function startWhoosh(){
-  if(whoosh) return;
-  whoosh = createWhooshSource();
-  whoosh.src.start(0);
-  whoosh.gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
-  whoosh.gain.gain.linearRampToValueAtTime(0.08, audioCtx.currentTime + 0.05);
-  whoosh.lp.frequency.setValueAtTime(800, audioCtx.currentTime);
-  whooshObj = whoosh;
+        let angle = Math.random() * Math.PI * 2;
+        let speed = 4 + Math.random() * 4;
+
+        let vx = Math.cos(angle) * speed;
+        let vy = Math.sin(angle) * speed;
+
+        let interval = setInterval(() => {
+            let rect = p.getBoundingClientRect();
+            p.style.left = rect.left + vx + "px";
+            p.style.top = rect.top + vy + "px";
+            p.style.opacity -= 0.03;
+            if (p.style.opacity <= 0) {
+                clearInterval(interval);
+                p.remove();
+            }
+        }, 16);
+    }
 }
 
-function stopWhoosh(){
-  if(!whoosh) return;
-  whoosh.gain.gain.cancelScheduledValues(audioCtx.currentTime);
-  whoosh.gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.3);
-  setTimeout(()=> {
-    try{ whoosh.src.stop(); } catch(e) {}
-    whoosh = null;
-    whooshObj = null;
-  }, 350);
-}
+function spin() {
+    if (spinning) return;
+    spinning = true;
 
-/* easing cubic-out */
-function easeOutCubic(t){ return 1 - Math.pow(1-t, 3); }
+    let spinAmount = (Math.random() * Math.PI * 2) + (Math.PI * 6);
+    let duration = 2500;
+    let start = performance.now();
 
-async function spin(){
-  // resume audio context on user gesture (some browsers)
-  if(audioCtx.state === 'suspended') await audioCtx.resume();
+    function animate(now) {
+        let progress = (now - start) / duration;
+        if (progress >= 1) progress = 1;
 
-  if(spinning) return;
-  spinning = true;
-  prevSectorIndex = null;
+        currentAngle += (spinAmount * (1 - Math.pow(progress, 3))) * 0.05;
 
-  // iniciar whoosh
-  startWhoosh();
+        drawWheel();
 
-  // configurar giro
-  const base = Math.random()*Math.PI*2; // rotación aleatoria dentro de 360
-  const extra = Math.PI*6 + Math.random()*Math.PI*4; // vueltas
-  const targetDelta = base + extra;
-  const startAngle = currentAngle;
-  const duration = 3800 + Math.random()*700; // ms
-  const startTime = performance.now();
-
-  // tick cadence control:
-  let lastTickTime = 0;
-
-  function frame(now){
-    let t = (now - startTime) / duration;
-    if(t > 1) t = 1;
-    // easing
-    const eased = easeOutCubic(t);
-    currentAngle = startAngle + targetDelta * eased;
-
-    // ajustar whoosh filter/volume según velocidad (derivada aproximada)
-    // velocidad proxy:
-    const speed = Math.abs(targetDelta * ( (easeOutCubic(Math.min((now - startTime + 16)/duration,1)) - easeOutCubic(Math.max((now - startTime - 16)/duration,0))) ));
-    if(whooshObj){
-      // modificar lowpass y gain para sensación dinámica
-      const f = 500 + Math.min(6000, 6000 * (speed*40));
-      whooshObj.lp.frequency.setTargetAtTime(f, audioCtx.currentTime, 0.05);
-      whooshObj.gain.gain.setTargetAtTime(0.05 + Math.min(0.18, speed*6), audioCtx.currentTime, 0.05);
+        if (progress < 1) {
+            requestAnimationFrame(animate);
+        } else {
+            let result = getResult();
+            if (result.text === "x0.4") {
+                coins = Math.floor(coins * 0.4);
+            } else {
+                coins = Math.floor(coins * Number(result.text.substring(1)));
+                spawnParticles();
+            }
+            document.getElementById("coins").textContent = "Monedas: " + coins;
+            spinning = false;
+        }
     }
 
-    // dibujar
-    drawWheel(currentAngle);
-
-    // ticks: detectar cambio de sector en pointer
-    const pointer = pointerAngleFromCurrent();
-    const idx = getSectorIndexByPointer(pointer);
-    if(prevSectorIndex === null) prevSectorIndex = idx;
-    else if(idx !== prevSectorIndex){
-      // tocar tick (evitar ticks extremadamente rápidos)
-      const since = now - lastTickTime;
-      if(since > 40){ // mínimo 40ms entre ticks
-        playTick(0.045 + Math.random()*0.03, 1000 + Math.random()*800);
-        lastTickTime = now;
-      }
-      prevSectorIndex = idx;
-    }
-
-    if(t < 1){
-      requestAnimationFrame(frame);
-    } else {
-      // giro terminado
-      stopWhoosh();
-
-      const pointerFinal = pointerAngleFromCurrent();
-      const resSector = getSectorByPointer(pointerFinal);
-
-      // aplicar resultado
-      const old = coins;
-      coins = Math.max(0, Math.floor(coins * resSector.mult));
-      coinsEl.textContent = "Monedas: " + coins;
-
-      // sonidos de resultado
-      if(resSector.mult >= 2){
-        playWin();
-        spawnParticlesAt(window.innerWidth/2, (canvas.getBoundingClientRect().top + canvas.getBoundingClientRect().bottom)/2, '#fff');
-      } else {
-        playLose();
-      }
-
-      spinning = false;
-    }
-  }
-
-  requestAnimationFrame(frame);
+    requestAnimationFrame(animate);
 }
 
-/* ---------- Eventos UI ---------- */
-spinBtn.addEventListener('click', spin);
-addBtn.addEventListener('click', ()=>{
-  coins += 5;
-  coinsEl.textContent = "Monedas: " + coins;
-});
+/* Botón +5 */
+document.getElementById("addBtn").onclick = () => {
+    coins += 5;
+    document.getElementById("coins").textContent = "Monedas: " + coins;
+};
 
-/* ---------- Inicializa dibujo ---------- */
-drawWheel(0);
+document.getElementById("spinBtn").onclick = spin;
 
-/* Accessibility: allow space/enter to spin */
-document.addEventListener('keydown', (e)=>{
-  if(e.code === 'Space' || e.key === 'Enter') {
-    e.preventDefault();
-    spin();
-  }
-});
+drawWheel();
 </script>
+
 </body>
 </html>
